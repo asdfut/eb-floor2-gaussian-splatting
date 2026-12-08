@@ -379,6 +379,8 @@ def add_args(ap):
                     help="use lidar(-inertial) odometry <odom_dir>/<bag>.tum (FAST-LIO, Mid-360 IMU body frame) as the "
                          "primary odometry instead of T265 (T265 kept as auxiliary reference)")
     ap.add_argument("--voxel", type=float, default=0.03)
+    ap.add_argument("--cam_yaw_deg", type=float, default=None,
+                    help="camera yaw on the cart (deg, + = turned left), overrides the bag's /tf_static (side-looking re-shoots)")
     ap.add_argument("--max_points", type=int, default=800_000)
     ap.add_argument("--tracks_per_img", type=int, default=4000)
 
@@ -404,6 +406,16 @@ def prepare_session(bag_dir, out_dir, a, log):
     # extrinsics from /tf_static in the bag (rec_all.sh publishes extrinsics.yaml there)
     T_base_t265 = lookup(static, "base_link", "t265_mount")
     T_base_cam = lookup(static, "base_link", info["frame"])
+    if getattr(a, "cam_yaw_deg", None) is not None:
+        # camera turned on its mount (cart cannot turn) and the bag's /tf_static still has the old yaw:
+        # rotate the camera about the vertical axis through zed_camera_link, by (wanted - recorded) yaw.
+        # ROS base_link: x forward, y left, z up -> +45 = camera turned 45 deg to the LEFT.
+        T_base_zcl = lookup(static, "base_link", "zed_camera_link")
+        yaw_rec = np.degrees(np.arctan2(T_base_zcl[1, 0], T_base_zcl[0, 0]))
+        Tr = np.eye(4); Tr[:3, :3] = R.from_euler("z", a.cam_yaw_deg - yaw_rec, degrees=True).as_matrix()
+        Tp = np.eye(4); Tp[:3, 3] = T_base_zcl[:3, 3]
+        T_base_cam = Tp @ Tr @ np.linalg.inv(Tp) @ T_base_cam
+        log(f"  camera yaw override: recorded {yaw_rec:.1f} deg -> {a.cam_yaw_deg:.1f} deg (about zed_camera_link)")
     T_base_lidar = lookup(static, "base_link", "livox_frame")
     T_t265_cam = np.linalg.inv(T_base_t265) @ T_base_cam
     T_t265_base = np.linalg.inv(T_base_t265)

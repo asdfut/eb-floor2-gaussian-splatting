@@ -1,0 +1,37 @@
+[01:03:32] stageA_ 0: triangulated 2243090 points, mean reproj 1.651px, mean track 6.50
+[02:07:53] stageA_ 0: after BA mean reproj 1.651px
+[02:07:58]   mount correction eFa_h1: [ 2.08  0.05 -0.27] deg  (932 images)
+[02:07:58]   mount correction eFa_h2: [ 2.05  0.   -0.29] deg  (957 images)
+[02:07:58]   mount correction eFa_h3: [ 1.95 -0.03 -0.28] deg  (1055 images)
+[02:07:58]   mount correction eFc_h1: [ 2.02 -0.04 -0.47] deg  (1022 images)
+[02:07:58]   mount correction eFc_h2: [ 2.03 -0.14 -0.58] deg  (939 images)
+[02:07:58]   mount correction eFc_h3: [ 1.91 -0.16 -0.6 ] deg  (990 images)
+[02:07:58]   mount correction eLa_h1: [ 2.29 -0.01 -0.45] deg  (407 images)
+[02:07:58]   mount correction eLa_h2: [ 1.97 -0.05 -0.37] deg  (547 images)
+[02:07:58]   mount correction eLa_h3: [ 2.04  0.07 -0.41] deg  (765 images)
+[02:07:58]   mount correction eLc_h1: [ 2.    0.1  -0.37] deg  (488 images)
+[02:07:58]   mount correction eLc_h2: [ 2.24  0.01 -0.42] deg  (423 images)
+[02:07:58]   mount correction eLc_h3: [ 1.86  0.   -0.38] deg  (736 images)
+[02:07:58]   mount correction eRa_h1: [ 1.99  0.11 -0.52] deg  (544 images)
+[02:07:58]   mount correction eRa_h2: [ 2.16 -0.07 -0.57] deg  (449 images)
+[02:07:58]   mount correction eRa_h3: [ 1.83  0.1  -0.47] deg  (752 images)
+[02:07:58]   mount correction eRc_h1: [ 2.13 -0.13 -0.6 ] deg  (444 images)
+[02:07:58]   mount correction eRc_h2: [ 2.    0.02 -0.57] deg  (569 images)
+[02:07:58]   mount correction eRc_h3: [ 2.01 -0.07 -0.57] deg  (827 images)
+[02:07:58]   mount correction n_h1: [ 2.12 -0.01 -0.44] deg  (3383 images)
+[02:07:58]   mount correction n_h2: [ 2.07 -0.04 -0.42] deg  (3447 images)
+[02:07:58]   mount correction n_h3: [ 1.96 -0.14 -0.42] deg  (4183 images)
+[02:22:07] stageB_ 0: triangulated 2061868 points, mean reproj 1.530px, mean track 7.57
+[03:33:00] stageB_ 0: after BA mean reproj 1.530px
+[03:48:18] stageB_ 1: triangulated 1449693 points, mean reproj 1.002px, mean track 11.77
+[05:21:11] stageB_ 1: after BA mean reproj 1.002px
+[05:36:50] stageB_ 2: triangulated 1405698 points, mean reproj 0.963px, mean track 12.18
+[06:27:14] stageB_ 2: after BA mean reproj 0.963px
+[06:27:19] pose change vs (mount-corrected) T265/lidar: position median 4.2 cm, 95% 14.4 cm; rotation median 0.53 deg, 95% 1.36 deg
+[06:27:19]   eFa: 3043 images, kept 2984  (rot>3.0: 2, pos>0.5: 0, obs<80: 59)
+[06:27:19]   eFc: 3055 images, kept 2998  (rot>3.0: 7, pos>0.5: 1, obs<80: 55)
+[06:27:19]   eLa: 3024 images, kept 1923  (rot>3.0: 31, pos>0.5: 1, obs<80: 1095)
+[06:27:19]   eLc: 3016 images, kept 1790  (rot>3.0: 49, pos>0.5: 0, obs<80: 1214)
+[06:27:19]   eRa: 3041 images, kept 1912  (rot>3.0: 40, pos>0.5: 1, obs<80: 1127)
+[06:27:19]   eRc: 2995 images, kept 1996  (rot>3.0: 33, pos>0.5: 0, obs<80: 987)
+[06:27:19]   n: 11263 images, kept 11132  (rot>3.0: 5, pos>0.5: 1, obs<80: 130)

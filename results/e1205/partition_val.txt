@@ -1,0 +1,8 @@
+E5_p1a val_step89999 psnr 27.02 ssim 0.932 lpips 0.270 GS 4000000
+E5_p1b val_step119999 psnr 24.29 ssim 0.925 lpips 0.277 GS 4000000
+E5_p2a val_step89999 psnr 25.24 ssim 0.909 lpips 0.317 GS 4000000
+E5_p2b val_step89999 psnr 24.85 ssim 0.887 lpips 0.326 GS 4000000
+E5_p3a val_step59999 psnr 24.45 ssim 0.909 lpips 0.303 GS 4000000
+E5_p3b val_step59999 psnr 24.70 ssim 0.895 lpips 0.294 GS 4000000
+E5_p4a val_step89999 psnr 24.46 ssim 0.887 lpips 0.331 GS 4000000
+E5_p4b val_step89999 psnr 25.55 ssim 0.894 lpips 0.310 GS 4000000

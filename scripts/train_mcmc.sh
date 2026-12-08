@@ -8,6 +8,7 @@
 #                   collapse at ~10k steps; 10x lower noise is stable (experiments X1-X4).
 #  no --use-bilateral-grid: the per-image 16x16 color grid fits a blurred image by itself
 #                   (train loss 0.1) while all Gaussians die -> flat-color renders (PSNR 15).
+#  CAP env: Gaussian cap per partition (default 3M; 3M used 4.4 GB GPU in N3H).
 set -eo pipefail
 S=$1; shift
 R=${OUT_NAME:-$S}   # result dir name (default = dataset name)
@@ -18,7 +19,7 @@ cd ~/gsplat/examples
 mkdir -p $ROOT/results/$R
 python simple_trainer.py mcmc \
   --data-dir $ROOT/data/$S --data-factor 1 --result-dir $ROOT/results/$R \
-  --strategy.cap-max 3000000 \
+  --strategy.cap-max ${CAP:-3000000} \
   --strategy.noise-lr 50000 \
   --visible-adam \
   --pose-opt \

@@ -14,7 +14,10 @@ usage: make_collision_mesh.py <ckpt_merged.pt> <dataset_dir> <out.ply> [target_t
        [--add_v2_lidar]  with --session: ALSO use the v2 place maps. A single h3-height recording (lidar 1.4 m up,
                          Mid-360 sees only 7 deg below horizontal) misses the lower ~0.6 m of nearby walls; the v2 h1
                          recordings (lidar near the floor) cover them. EB_1121 alone: walls hit by 6.6 % of rays at
-                         0.05 m above the floor (v2: 51 %)."""
+                         0.05 m above the floor (v2: 51 %).
+       [--drop_dynamic]  with --session: build the session lidar from the 10 s submaps and drop people walking with
+                         the rig (see drop_dynamic); without it, the operator's legs (h1 lidar) leave holes in the
+                         walkable floor and invisible pillars in the corridors."""
 import os, sys, numpy as np, torch, open3d as o3d
 from pycolmap import SceneManager
 from scipy import ndimage
@@ -25,6 +28,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("ckpt"); ap.add_argument("ds"); 
 ap.add_argument("target", nargs="?", type=int, default=600000)
 ap.add_argument("--part_map", default=None); ap.add_argument("--session", default=None)
 ap.add_argument("--add_v2_lidar", action="store_true")
+ap.add_argument("--drop_dynamic", action="store_true")
 A = ap.parse_args(); ck, ds, out, target = A.ckpt, A.ds, A.out, A.target
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VOX, CELL = 0.05, 0.10
@@ -70,9 +74,58 @@ Hs = np.vectorize(zp.get)(CP[jj]).reshape(nx, ny).astype(np.float64)
 Hs = ndimage.gaussian_filter(Hs, 1.0 / CELL / 2)
 
 # ---- obstacles from lidar
+def floor_at(X):
+    ij = np.clip(np.floor((X[:, :2] - lo) / CELL).astype(int), 0, [nx - 1, ny - 1])
+    return Hs[ij[:, 0], ij[:, 1]]
+
+
+def drop_dynamic(dirs, vox=0.10, low=1.8, carve_r=0.30):
+    """People walking with the rig (the operator's legs at turn-arounds / junctions; mostly seen by the h1 lidar,
+    0.11 m above the floor) survive the per-10-s-submap static test of bag_to_colmap, and end up as obstacles.
+    Low points (< <low> m above the floor) are kept only if
+      (a) not within <carve_r> (xy) of any rig trajectory of these sessions: the rig physically passed there, so
+          nothing static stands there, and
+      (b) their 10 cm voxel (or a 26-neighbour) is seen in >= 2 of the 10 s submaps of the same session, or by
+          another session."""
+    S = [np.load(os.path.join(d, "session.npz")) for d in dirs]
+    traj = cKDTree(np.concatenate([s["base_traj"][:, :2] for s in S]))
+    key = lambda g: (g[:, 0] * 4000 + g[:, 1]) * 4000 + g[:, 2]
+    off = np.array([[a, b, c] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)])
+    base = np.array([lo[0] - 50, lo[1] - 50, -50.0])
+    per_sess, out = [], []
+    for s in S:
+        X = s["seg_pts"].astype(np.float64); sid = np.repeat(np.arange(len(s["seg_len"])), s["seg_len"])
+        g = np.floor((X - base) / vox).astype(np.int64)
+        u, inv = np.unique(np.c_[key(g), sid], axis=0, return_inverse=True)      # (voxel, segment) pairs
+        vk, nseg = np.unique(u[:, 0], return_counts=True)                       # segments per voxel
+        per_sess.append((X, g, vk, nseg))
+    for k, (X, g, vk, nseg) in enumerate(per_sess):
+        lowp = (X[:, 2] - floor_at(X) > 0.03) & (X[:, 2] - floor_at(X) < low)
+        Xl, gl = X[lowp], g[lowp]
+        best = np.zeros(len(Xl), np.int64); other = np.zeros(len(Xl), bool)
+        for o in off:
+            kk = key(gl + o)
+            i = np.clip(np.searchsorted(vk, kk), 0, len(vk) - 1); hit = vk[i] == kk
+            best = np.maximum(best, np.where(hit, nseg[i], 0))
+            for m, (_, _, vk2, _) in enumerate(per_sess):
+                if m != k:
+                    i2 = np.clip(np.searchsorted(vk2, kk), 0, len(vk2) - 1); other |= vk2[i2] == kk
+        d, _ = traj.query(Xl[:, :2], distance_upper_bound=carve_r)
+        carved = d < carve_r; single = (best < 2) & ~other
+        keep = np.ones(len(X), bool); keep[np.nonzero(lowp)[0][carved | single]] = False
+        print(f"  {dirs[k]}: {len(X):,} submap points, low {lowp.sum():,}: dropped {carved.sum():,} on the rig path, "
+              f"{(single & ~carved).sum():,} seen in one 10 s submap only")
+        Y = X[keep]
+        out.append(np.unique(np.floor(Y / 0.03).astype(np.int64), axis=0) * 0.03 + 0.015)   # 3 cm like lidar_map
+    return out
+
+
 P_s = []
 if A.session:   # floor-frame static lidar voxels (3 cm) of one recording
-    P_s = [np.load(os.path.join(d, "session.npz"))["lidar_map"].astype(np.float64) for d in A.session.split(",")]
+    if A.drop_dynamic:
+        P_s = drop_dynamic(A.session.split(","))
+    else:
+        P_s = [np.load(os.path.join(d, "session.npz"))["lidar_map"].astype(np.float64) for d in A.session.split(",")]
     print(f"lidar from {A.session}: {[len(x) for x in P_s]} points")
 if A.session and not A.add_v2_lidar:
     P = np.concatenate(P_s)

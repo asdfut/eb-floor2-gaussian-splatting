@@ -7,7 +7,7 @@ gs env.
   stage "refined": <init_dir> <out_dir> --refined
                    applies <init_dir>/refined.npz (refine_colmap.py, colmap env): BA poses, strict image filter
                    (nobs>=80, rot<3 deg, pos<0.3 m, same as build_floor2.py --strict), adds SfM points (err<2 px).
-usage: build_session_dataset.py init <session_dir>[,<session_dir>...] <out_dir> [--prefix n --tag h3[,h1...]]
+usage: build_session_dataset.py init <session_dir>[,<session_dir>...] <out_dir> [--prefix n[,e...] --tag h3[,h1...]]
        build_session_dataset.py refined <init_dir> <out_dir>
 """
 import argparse, os, sys, numpy as np
@@ -32,6 +32,10 @@ if a.stage == "init":
     # several sessions (comma-separated src and tags) -> one dataset, one COLMAP camera per session
     srcs, tags = a.src.split(","), a.tag.split(",")
     assert len(srcs) == len(tags), "one --tag per session"
+    prefixes = a.prefix.split(",")                 # one prefix for all, or one per session (several runs per height)
+    prefixes = prefixes * len(srcs) if len(prefixes) == 1 else prefixes
+    assert len(prefixes) == len(srcs), "one --prefix (or one per session)"
+    assert len(set(zip(prefixes, tags))) == len(srcs), "every session needs a unique <prefix>_<tag>"
     Ss = [np.load(os.path.join(s, "session.npz")) for s in srcs]
     trajs, maps = [], []
     for s, S in zip(srcs, Ss):
@@ -52,10 +56,10 @@ if a.stage == "init":
     pts = np.concatenate([pts, fl]).astype(np.float32)
     img_dir = os.path.join(a.out, "images"); os.makedirs(img_dir, exist_ok=True)
     names, paths, c2ws, cams, coi = [], [], [], [], []
-    for ci, (s, S, tag) in enumerate(zip(srcs, Ss, tags)):
+    for ci, (s, S, tag, pre) in enumerate(zip(srcs, Ss, tags, prefixes)):
         cams.append((int(S["W"]), int(S["H"]), S["K"]))
         for n, c2w in zip(S["names"], S["c2ws"]):
-            name = f"{a.prefix}_{tag}_{n}"; src = os.path.abspath(os.path.join(s, "images", str(n)))
+            name = f"{pre}_{tag}_{n}"; src = os.path.abspath(os.path.join(s, "images", str(n)))
             dst = os.path.join(img_dir, name)
             if os.path.lexists(dst): os.remove(dst)
             os.symlink(src, dst); names.append(name); paths.append(src); c2ws.append(c2w); coi.append(ci)
@@ -64,7 +68,16 @@ else:
     from pycolmap import SceneManager
     m = SceneManager(a.src + "/sparse/0/"); m.load_cameras(); m.load_images(); m.load_points3D()
     z = np.load(os.path.join(a.src, "refined.npz"))
-    good = (z["nobs"] >= 80) & (z["dang"] < 3) & (z["dpos"] < 0.3)
+    # SIDE_MIN_OBS: side-looking 12-05 images (e<L|R>..) close to plain walls see few SfM points although their pose is
+    # held by the lidar prior; the rotation check (dang < 3) still applies to them.
+    side = np.array([n[0] == "e" and n[1] in "LR" for n in z["names"]])
+    min_obs = np.where(side, int(os.environ.get("SIDE_MIN_OBS", 80)), 80)
+    good = (z["nobs"] >= min_obs) & (z["dang"] < 3) & (z["dpos"] < 0.3)
+    if os.environ.get("SIDE_LOWOBS") == "prior":
+        # side images on plain walls with (almost) no SfM points: keep them on the lidar pose. nobs==0 -> BA never moved them
+        # (pose = mount-corrected lidar prior); 1..min_obs points can pull the rotation (p95 up to 30 deg) -> only if dang < 1.5
+        good |= side & (z["nobs"] < min_obs) & (z["dang"] < 1.5) & (z["dpos"] < 0.3)
+    if side.any(): log(f"side-view images: keep {int((good & side).sum())}/{int(side.sum())} (min obs {min_obs[side][0]})")
     log(f"refined: keep {good.sum()}/{len(good)} images; mount fix {np.round(z['mount_fix_deg'], 2)} deg; "
         f"pose change median {np.median(z['dpos'])*100:.1f} cm / {np.median(z['dang']):.2f} deg")
     cids = sorted(m.cameras); cams = []           # keep the init cameras (one per session)

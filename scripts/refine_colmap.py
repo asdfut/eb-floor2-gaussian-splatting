@@ -33,11 +33,17 @@ def read_ours(sparse):
     return cams, imgs
 
 
+def sess_of(name):
+    return "_".join(name.split("_")[:-1])                     # <prefix>_<tag> = one recording
+
+
 def apply_cam_rot(imgs, rotvec_deg):
-    """c2w <- c2w @ Rfix (camera-frame rotation, e.g. a camera mounting-angle error)."""
-    Rf = R.from_rotvec(np.radians(rotvec_deg)).as_matrix()
+    """c2w <- c2w @ Rfix (camera-frame rotation, e.g. a camera mounting-angle error).
+    rotvec_deg: one rotvec for all images, or {session: rotvec} (each recording mounted separately)."""
     out = []
     for iid, name, cid, q, t in imgs:
+        rv = rotvec_deg[sess_of(name)] if isinstance(rotvec_deg, dict) else rotvec_deg
+        Rf = R.from_rotvec(np.radians(rv)).as_matrix()
         Rw = R.from_quat([q[1], q[2], q[3], q[0]]).as_matrix()
         Rn = Rf.T @ Rw
         x, y, z, w = R.from_matrix(Rn).as_quat()
@@ -153,6 +159,9 @@ def main():
     ap.add_argument("--min_obs", type=int, default=80, help="... or that see fewer 3D points")
     ap.add_argument("--cross_k", type=int, default=0, help="extra pairs per image with images of other places")
     ap.add_argument("--skip_mount", action="store_true", help="poses are already mount-corrected: no stage A")
+    ap.add_argument("--mount_per_session", action="store_true",
+                    help="estimate the mounting correction per recording (<prefix>_<tag>), e.g. side-looking re-shoots "
+                         "where the ZED was turned by hand for every run")
     ap.add_argument("--match_only", action="store_true", help="stop after feature extraction + matching")
     ap.add_argument("--relax_first", type=float, default=0, help="round 0 triangulation reproj threshold (px, 0 = default)"
                     " so tracks can join images whose priors are still a little inconsistent (e.g. different places)")
@@ -243,12 +252,19 @@ def main():
         fix = np.zeros(3)
     else:
         recA = run_rounds(rec0, 1, "stageA_")
-        _, _, rv, _, nobs = pose_changes(recA, imgs)
-        fix = np.median(rv[nobs >= a.min_obs], axis=0)
+        namesA, _, rv, _, nobs = pose_changes(recA, imgs)
+        okA = nobs >= a.min_obs
+        fix = np.median(rv[okA], axis=0)
+        if a.mount_per_session:
+            sA = np.array([sess_of(n) for n in namesA]); fix_s = {}
+            for sn in sorted(set(sess_of(x[1]) for x in imgs)):
+                m = okA & (sA == sn)
+                fix_s[sn] = np.median(rv[m], axis=0) if m.sum() >= 50 else fix
+                log(f"  mount correction {sn}: {fix_s[sn].round(2)} deg  ({int(m.sum())} images)")
     log(f"camera mounting correction (camera-frame rotvec, median over images): {fix.round(2)} deg")
 
     # stage B: apply it to all priors and refine again
-    imgs = apply_cam_rot(imgs, fix)
+    imgs = apply_cam_rot(imgs, fix_s if (a.mount_per_session and not a.skip_mount) else fix)
     initB = os.path.join(W, "initB")
     write_text_model(initB, cams, imgs)
     rec = run_rounds(pycolmap.Reconstruction(initB), a.rounds, "stageB_")

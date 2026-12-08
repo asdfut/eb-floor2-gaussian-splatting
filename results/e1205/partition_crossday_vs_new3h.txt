@@ -1,0 +1,39 @@
+# per partition: exposure-fair PSNR on v2's cross-day test images (recorded on another day; neither model trained on it), N3H_<p> vs E5_<p>
+== p1b 12-07 13:40
+145 images
+fair   N3H  21.63  E5  23.12  diff median +1.16  E5 better in 139/145
+== p2a 12-07 16:27
+64 images
+fair   N3H  27.81  E5  27.53  diff median -0.20  E5 better in 18/64
+lo     N3H  31.17  E5  30.69  diff median -0.32  E5 better in 18/64
+hi     N3H  32.01  E5  31.99  diff median -0.01  E5 better in 30/64
+== p2b 12-07 19:20
+46 images
+fair   N3H  23.98  E5  24.09  diff median -0.08  E5 better in 17/46
+lo     N3H  26.38  E5  26.35  diff median -0.25  E5 better in 14/46
+hi     N3H  30.35  E5  30.59  diff median +0.23  E5 better in 41/46
+== p3a 12-07 21:10
+36 images
+fair   N3H  21.22  E5  21.49  diff median -0.03  E5 better in 17/36
+lo     N3H  23.23  E5  23.62  diff median -0.06  E5 better in 18/36
+hi     N3H  27.83  E5  27.84  diff median +0.00  E5 better in 18/36
+== p3b 12-07 23:07
+32 images
+fair   N3H  20.63  E5  21.00  diff median +0.41  E5 better in 28/32
+lo     N3H  21.95  E5  22.44  diff median +0.48  E5 better in 27/32
+hi     N3H  29.00  E5  28.99  diff median -0.10  E5 better in 12/32
+== p4a 12-08 02:17
+63 images
+fair   N3H  23.17  E5  23.42  diff median +0.23  E5 better in 48/63
+lo     N3H  24.97  E5  25.33  diff median +0.35  E5 better in 46/63
+hi     N3H  30.77  E5  30.76  diff median -0.01  E5 better in 31/63
+== p4b 12-08 05:16
+54 images
+fair   N3H  23.87  E5  24.14  diff median -0.01  E5 better in 27/54
+lo     N3H  26.02  E5  26.46  diff median -0.08  E5 better in 26/54
+hi     N3H  30.46  E5  30.45  diff median -0.01  E5 better in 25/54
+== p1a 12-08 08:08
+43 images
+fair   N3H  24.97  E5  24.95  diff median -0.09  E5 better in 18/43
+lo     N3H  27.82  E5  27.69  diff median -0.21  E5 better in 18/43
+hi     N3H  29.96  E5  30.03  diff median +0.07  E5 better in 27/43

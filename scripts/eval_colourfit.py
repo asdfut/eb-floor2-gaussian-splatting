@@ -27,7 +27,7 @@ for n in names:
         k = torch.linalg.lstsq(A[:, ch], g[:, ch:ch + 1]).solution; rf[:, ch] = (A[:, ch] @ k)[:, 0]
     res[n] = (raw, float(-10 * torch.log10(((rf - g) ** 2).mean())))
 a = np.array(list(res.values()))
-groups = sorted(set(n[:5] for n in res))
+groups = sorted(set("_".join(n.split("_")[:2]) + "_" for n in res))   # <prefix>_<height>_ = one recording
 summ = {"n": len(res), "psnr_raw": float(a[:, 0].mean()), "psnr_fair": float(a[:, 1].mean()),
         "per_group": {gname: [round(float(np.mean([v[0] for k, v in res.items() if k.startswith(gname)])), 2),
                               round(float(np.mean([v[1] for k, v in res.items() if k.startswith(gname)])), 2)] for gname in groups}}
